@@ -1,7 +1,8 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { SCROLL_MODE } from "@/lib/scrollMode";
 import { DRAFT } from "@/lib/draft";
-import { motion, useMotionValueEvent, useScroll, useTransform, AnimatePresence } from "motion/react";
+import { motion, useInView, useMotionValueEvent, useScroll, useTransform, AnimatePresence } from "motion/react";
 
 const COLS = 25;
 const ROWS = 8;
@@ -53,16 +54,62 @@ function colorFor(step: number, r: number) {
 }
 
 export default function HouseholdsScene() {
+  return SCROLL_MODE === "quick" ? <PinnedHouseholds /> : <AutoHouseholds />;
+}
+
+/** Quick mode: pinned, but the four steps play out over about two scrolls. */
+function PinnedHouseholds() {
   const ref = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
   const [step, setStep] = useState(0);
-  useMotionValueEvent(scrollYProgress, "change", (v) => setStep(Math.min(3, Math.floor(v * 4.2))));
+  useMotionValueEvent(scrollYProgress, "change", (v) => setStep(Math.min(3, Math.floor(v * 4))));
   const bar = useTransform(scrollYProgress, [0, 1], ["0%", "100%"]);
-  const s = steps[step];
-
   return (
-    <section ref={ref} className="relative h-[420vh]">
+    <section ref={ref} className="relative h-[220vh]">
       <div className="bg-modern sticky top-0 flex h-[100svh] flex-col justify-center overflow-hidden">
+        <Scene step={step} />
+        <div className="absolute bottom-0 left-0 h-0.5 w-full bg-white/5">
+          <motion.div style={{ width: bar }} className="h-full bg-gem" />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** Static mode: nothing pins. The steps play on their own once the section is in view; the dots jump to any step. */
+function AutoHouseholds() {
+  const ref = useRef<HTMLElement>(null);
+  const inView = useInView(ref, { amount: 0.5 });
+  const [step, setStep] = useState(0);
+  const [touched, setTouched] = useState(false);
+  useEffect(() => {
+    if (!inView || touched || step >= 3) return;
+    const t = setTimeout(() => setStep((v) => Math.min(3, v + 1)), 2600);
+    return () => clearTimeout(t);
+  }, [inView, touched, step]);
+  return (
+    <section ref={ref} className="bg-modern relative overflow-hidden py-24 md:py-32">
+      <Scene step={step} />
+      <div className="relative mx-auto mt-6 flex w-full max-w-6xl gap-2 px-5 md:px-10" role="tablist" aria-label="Opportunity steps">
+        {steps.map((st, i) => (
+          <button
+            key={st.eyebrow}
+            role="tab"
+            aria-selected={i === step}
+            aria-label={`${st.eyebrow}: ${st.title}`}
+            onClick={() => { setTouched(true); setStep(i); }}
+            className={`h-1.5 rounded-full transition-all duration-500 ${i === step ? "w-10 bg-gem" : "w-4 bg-white/20 hover:bg-white/40"}`}
+          />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function Scene({ step }: { step: number }) {
+  const s = steps[step];
+  return (
+    <>
         {DRAFT === 1 && (
           <div aria-hidden className="grid-bg pointer-events-none absolute inset-0 opacity-50 [mask-image:radial-gradient(ellipse_at_50%_55%,black,transparent_72%)]" />
         )}
@@ -129,11 +176,7 @@ export default function HouseholdsScene() {
             Illustration only — 1,000 households. Not a revenue claim. Out-of-target does not automatically mean eligible.
           </p>
         </div>
-        <div className="absolute bottom-0 left-0 h-0.5 w-full bg-white/5">
-          <motion.div style={{ width: bar }} className="h-full bg-gem" />
-        </div>
-      </div>
-    </section>
+    </>
   );
 }
 

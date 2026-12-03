@@ -1,7 +1,8 @@
 "use client";
 import Image from "next/image";
 import { useEffect, useId, useRef, useState } from "react";
-import { useScroll, useMotionValueEvent, useReducedMotion } from "motion/react";
+import { animate, useInView, useScroll, useMotionValueEvent, useReducedMotion } from "motion/react";
+import { SCROLL_MODE } from "@/lib/scrollMode";
 
 const AUTO_REVEAL_PERCENT = 80;
 
@@ -16,8 +17,11 @@ export default function Challenge({ eyebrow, title, body, images }: { eyebrow: s
   const id = useId();
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start 80px", "end end"] });
 
+  const pinned = SCROLL_MODE === "quick";
+  const inView = useInView(frame, { once: true, amount: 0.6 });
+
   useMotionValueEvent(scrollYProgress, "change", (progress) => {
-    if (!manual.current && !reducedMotion) {
+    if (pinned && !manual.current && !reducedMotion) {
       // Begin once the scene is pinned; pause at 80% AdGlean before it scrolls away.
       setPos(Math.min(1, Math.max(0, progress) / 0.8) * AUTO_REVEAL_PERCENT);
     }
@@ -26,6 +30,18 @@ export default function Challenge({ eyebrow, title, body, images }: { eyebrow: s
   useEffect(() => {
     if (reducedMotion && !manual.current) setPos(AUTO_REVEAL_PERCENT);
   }, [reducedMotion]);
+
+  // Static mode: nothing pins, so the reveal plays once on its own when the artwork is in view.
+  useEffect(() => {
+    if (pinned || reducedMotion || !inView || manual.current) return;
+    const controls = animate(0, AUTO_REVEAL_PERCENT, {
+      duration: 1.8,
+      delay: 0.3,
+      ease: [0.65, 0, 0.35, 1],
+      onUpdate: (v) => { if (!manual.current) setPos(v); },
+    });
+    return () => controls.stop();
+  }, [pinned, reducedMotion, inView]);
 
   const choose = (value: number) => {
     manual.current = true;
@@ -95,7 +111,7 @@ export default function Challenge({ eyebrow, title, body, images }: { eyebrow: s
   }, []);
 
   return (
-    <section ref={ref} className="comparison-section bg-ink" aria-labelledby={`${id}-title`}>
+    <section ref={ref} className={`comparison-section ${pinned ? "comparison-section--quick" : "comparison-section--static"} bg-ink`} aria-labelledby={`${id}-title`}>
       <div className="comparison-scene">
         <div className="comparison-heading">
           <p className="eyebrow text-cyan">{eyebrow}</p>

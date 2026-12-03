@@ -244,6 +244,10 @@ html { transition: background-color 0.3s ease; }
   .comparison-heading .eyebrow { font-size: .625rem; }
   .comparison-figure { gap: .5rem; }
 }
+/* Quick mode pins for about one scroll; static mode doesn't pin at all. */
+.comparison-section--quick { height: 130svh; }
+.comparison-section--static { height: auto; padding-block: 4rem; }
+.comparison-section--static .comparison-scene { position: relative; top: auto; height: auto; min-height: calc(100svh - 5rem); }
 @media (prefers-reduced-motion: reduce) {
   .comparison-section { height: auto; }
   .comparison-scene { position: relative; top: auto; }
