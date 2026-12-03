@@ -82,27 +82,73 @@ function AutoHouseholds() {
   const inView = useInView(ref, { amount: 0.5 });
   const [step, setStep] = useState(0);
   const [touched, setTouched] = useState(false);
+  const swipe = useRef<{ x: number; y: number } | null>(null);
   useEffect(() => {
     if (!inView || touched || step >= 3) return;
     const t = setTimeout(() => setStep((v) => Math.min(3, v + 1)), 2600);
     return () => clearTimeout(t);
   }, [inView, touched, step]);
+  const go = (next: number) => {
+    setTouched(true);
+    setStep(((next % steps.length) + steps.length) % steps.length);
+  };
   return (
-    <section ref={ref} className="bg-modern relative overflow-hidden py-24 md:py-32">
+    <section
+      ref={ref}
+      className="bg-modern relative overflow-hidden py-24 md:py-32"
+      // Swipe left or right anywhere on the section to change stage.
+      onTouchStart={(e) => { swipe.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }; }}
+      onTouchEnd={(e) => {
+        const start = swipe.current;
+        swipe.current = null;
+        if (!start) return;
+        const dx = e.changedTouches[0].clientX - start.x;
+        const dy = e.changedTouches[0].clientY - start.y;
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) go(step + (dx < 0 ? 1 : -1));
+      }}
+    >
       <Scene step={step} />
-      <div className="relative mx-auto mt-6 flex w-full max-w-6xl gap-2 px-5 md:px-10" role="tablist" aria-label="Opportunity steps">
-        {steps.map((st, i) => (
-          <button
-            key={st.eyebrow}
-            role="tab"
-            aria-selected={i === step}
-            aria-label={`${st.eyebrow}: ${st.title}`}
-            onClick={() => { setTouched(true); setStep(i); }}
-            className={`h-1.5 rounded-full transition-all duration-500 ${i === step ? "w-10 bg-gem" : "w-4 bg-white/20 hover:bg-white/40"}`}
-          />
-        ))}
+      <div className="relative mx-auto mt-8 flex w-full max-w-6xl items-center gap-4 px-5 md:px-10">
+        <StepArrow dir={-1} onClick={() => go(step - 1)} disabled={step === 0} />
+        <div className="flex items-center gap-2" role="tablist" aria-label="Opportunity stages">
+          {steps.map((st, i) => (
+            <button
+              key={st.eyebrow}
+              role="tab"
+              aria-selected={i === step}
+              aria-label={`Stage ${i + 1}: ${st.eyebrow}, ${st.title}`}
+              onClick={() => go(i)}
+              className="grid h-8 place-items-center"
+            >
+              <span className={`block h-1.5 rounded-full transition-all duration-500 ${i === step ? "w-10 bg-gem" : "w-4 bg-white/25 hover:bg-white/45"}`} />
+            </button>
+          ))}
+        </div>
+        <StepArrow dir={1} onClick={() => go(step + 1)} pulse={!touched} replay={step === steps.length - 1} />
+        <p className="ml-1 text-xs text-white/60" aria-live="polite">
+          <span className="font-semibold text-white">{step + 1}</span> / {steps.length}
+          <span className="hidden sm:inline"> · Tap the arrows to see each stage</span>
+          <span className="sm:hidden"> · Swipe</span>
+        </p>
       </div>
     </section>
+  );
+}
+
+function StepArrow({ dir, onClick, disabled, pulse, replay }: { dir: 1 | -1; onClick: () => void; disabled?: boolean; pulse?: boolean; replay?: boolean }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={dir < 0 ? "Previous stage" : replay ? "Start over" : "Next stage"}
+      className={`relative grid h-11 w-11 shrink-0 place-items-center rounded-full border transition disabled:opacity-25 ${
+        dir > 0 ? "border-gem bg-gem text-white hover:brightness-110" : "border-white/25 text-white hover:border-white/50"
+      }`}
+    >
+      {pulse && <span aria-hidden className="absolute inset-0 animate-ping rounded-full bg-gem/40" />}
+      <span aria-hidden className="relative text-lg leading-none">{dir < 0 ? "←" : replay ? "↺" : "→"}</span>
+    </button>
   );
 }
 
