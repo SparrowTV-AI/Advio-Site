@@ -222,12 +222,12 @@ function Scene({ step, prev, next, stages }: { step: number; prev?: React.ReactN
           {next}
           </div>
           {stages}
-          <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-xs text-white/60">
+          <div className={`mt-5 flex flex-wrap gap-x-6 gap-y-2 text-xs text-white/60 ${stages ? "justify-center" : ""}`}>
             <Legend c="var(--dot-intended)" t="Intended audience" />
             <Legend c="var(--dot-outside)" t="Outside intended audience" />
             <Legend c="var(--dot-eligible)" t="Eligible opportunity" />
           </div>
-          <p className="mt-3 text-xs text-white/35">
+          <p className={`mt-3 text-xs text-white/35 ${stages ? "text-center" : ""}`}>
             Illustration only — 1,000 households. Not a revenue claim. Out-of-target does not automatically mean eligible.
           </p>
         </div>
