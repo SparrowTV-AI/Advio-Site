@@ -109,10 +109,13 @@ function AutoHouseholds() {
     >
       <Scene
         step={step}
-        prev={<StepArrow dir={-1} onClick={() => go(step - 1)} disabled={step === 0} />}
-        next={<StepArrow dir={1} onClick={() => go(step + 1)} pulse={!touched} replay={step === steps.length - 1} />}
+        prev={<StepArrow className="hidden md:grid" dir={-1} onClick={() => go(step - 1)} disabled={step === 0} />}
+        next={<StepArrow className="hidden md:grid" dir={1} onClick={() => go(step + 1)} pulse={!touched} replay={step === steps.length - 1} />}
         stages={
           <div className="mt-4 flex flex-col items-center gap-1">
+            <div className="flex items-center gap-4">
+            {/* Phones: arrows sit beside the stage lines. Desktop: they flank the grid instead. */}
+            <StepArrow className="grid md:hidden" dir={-1} onClick={() => go(step - 1)} disabled={step === 0} />
             <div className="flex items-center gap-2" role="tablist" aria-label="Opportunity stages">
               {steps.map((st, i) => (
                 <button
@@ -127,10 +130,12 @@ function AutoHouseholds() {
                 </button>
               ))}
             </div>
+            <StepArrow className="grid md:hidden" dir={1} onClick={() => go(step + 1)} pulse={!touched} replay={step === steps.length - 1} />
+            </div>
             <p className="text-xs text-white/60" aria-live="polite">
               <span className="font-semibold text-white">{step + 1}</span> / {steps.length}
-              <span className="hidden sm:inline"> · Use the arrows to see each stage</span>
-              <span className="sm:hidden"> · Tap the arrows or swipe</span>
+              <span className="hidden md:inline"> · Use the arrows to see each stage</span>
+              <span className="md:hidden"> · Tap the arrows or swipe</span>
             </p>
           </div>
         }
@@ -139,14 +144,14 @@ function AutoHouseholds() {
   );
 }
 
-function StepArrow({ dir, onClick, disabled, pulse, replay }: { dir: 1 | -1; onClick: () => void; disabled?: boolean; pulse?: boolean; replay?: boolean }) {
+function StepArrow({ dir, onClick, disabled, pulse, replay, className = "grid" }: { dir: 1 | -1; onClick: () => void; disabled?: boolean; pulse?: boolean; replay?: boolean; className?: string }) {
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
       aria-label={dir < 0 ? "Previous stage" : replay ? "Start over" : "Next stage"}
-      className={`relative grid h-9 w-9 shrink-0 place-items-center rounded-full border sm:h-12 sm:w-12 transition disabled:opacity-25 ${
+      className={`${className} relative h-11 w-11 shrink-0 place-items-center rounded-full border md:h-12 md:w-12 transition disabled:opacity-25 ${
         dir > 0 ? "border-gem bg-gem text-white hover:brightness-110" : "border-white/25 text-white hover:border-white/50"
       }`}
     >
@@ -197,7 +202,7 @@ function Scene({ step, prev, next, stages }: { step: number; prev?: React.ReactN
           </div>
 
           {/* Squares below the header, with the stage arrows on either side when present */}
-          <div className={`mt-6 flex items-center gap-2 sm:gap-4 ${prev ? "lg:-mx-16" : ""}`}>
+          <div className={`mt-6 flex items-center md:gap-4 ${prev ? "lg:-mx-16" : ""}`}>
           {prev}
           <div
             className="grid min-w-0 flex-1 gap-[3px] sm:gap-1 md:gap-1.5"
